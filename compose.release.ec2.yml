@@ -1,0 +1,26 @@
+services:
+  api:
+    build: !reset null
+    image: ${CLOUDFLOW_API_IMAGE:-cloudflow-release-api:password-policy-20261223}
+    pull_policy: never
+    command: ["uvicorn", "app.main:app", "--no-proxy-headers", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "60"]
+    scale: 1
+    stop_grace_period: 70s
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: ${CLOUDFLOW_RUNTIME_DATABASE_URL:?set the restricted runtime database URL}
+      AUTH_TRUSTED_PROXY_IPS: ${CLOUDFLOW_AUTH_TRUSTED_PROXY_IPS:-[]}
+      MAX_IMAGE_PIXELS: 12000000
+  worker:
+    build: !reset null
+    image: ${CLOUDFLOW_WORKER_IMAGE:-cloudflow-release-worker:resolution-rc}
+    pull_policy: never
+    scale: 1
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: ${CLOUDFLOW_RUNTIME_DATABASE_URL:?set the restricted runtime database URL}
+      MAX_IMAGE_PIXELS: 12000000
+  frontend:
+    build: !reset null
+    image: ${CLOUDFLOW_FRONTEND_IMAGE:-cloudflow-release-frontend:password-policy-20261223}
+    pull_policy: never

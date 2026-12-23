@@ -1,0 +1,89 @@
+name: cloudflow-local
+x-local-env: &local-env
+  ENVIRONMENT: local
+  JWT_SECRET: cloudflow-local-only-signing-key
+  DATABASE_URL: postgresql+psycopg://cloudflow:cloudflow@db:5432/cloudflow
+  AWS_ACCESS_KEY_ID: local-placeholder
+  AWS_SECRET_ACCESS_KEY: local-placeholder
+  AWS_EC2_METADATA_DISABLED: "true"
+  AWS_REGION: us-east-1
+  AWS_ENDPOINT_URL: http://moto:5000
+  S3_PUBLIC_ENDPOINT: http://127.0.0.1:4566
+  AWS_S3_BUCKET: cloudflow-local
+  AWS_SQS_QUEUE_URL: http://moto:5000/123456789012/cloudflow-local
+  AWS_SQS_VISIBILITY_TIMEOUT: 30
+  WORKER_POLL_SECONDS: ${LOCAL_WORKER_POLL_SECONDS:-2}
+  WORKER_RECOVERY_SECONDS: ${LOCAL_WORKER_RECOVERY_SECONDS:-3}
+  MAX_IMAGE_PIXELS: 12000000
+  ADMIN_USER_IDS: ${LOCAL_ADMIN_USER_IDS:-[]}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cloudflow
+      POSTGRES_PASSWORD: cloudflow
+      POSTGRES_DB: cloudflow
+    volumes:
+      - local_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cloudflow", "-d", "cloudflow"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  moto:
+    image: motoserver/moto:5.1.22
+    ports:
+      - "127.0.0.1:4566:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  init:
+    image: cloudflow-local-worker
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment: *local-env
+    command: ["python", "-m", "worker.local_init"]
+    depends_on:
+      moto:
+        condition: service_healthy
+  api:
+    build:
+      context: ./backend
+      target: standalone
+    environment: *local-env
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  worker:
+    image: cloudflow-local-worker
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment: *local-env
+    scale: ${WORKER_REPLICAS:-1}
+    mem_limit: 384m
+    stop_grace_period: 2m
+    depends_on:
+      api:
+        condition: service_healthy
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  local_postgres:

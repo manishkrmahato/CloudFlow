@@ -1,11 +1,9 @@
-# Architecture and failure behavior
+# CloudFlow 2.0 architecture
 
-The browser calls FastAPI with bearer JWT auth. FastAPI validates input and ownership, stores source objects in S3, records jobs in PostgreSQL, and sends UUID messages to SQS. A separate worker runs Pillow transformations and updates the job. PostgreSQL stores structured metadata; S3 stores binaries.
+FastAPI validates uploads and stores originals in private S3. It writes job and outbox rows in one PostgreSQL transaction. A worker publishes queue notifications from the outbox. SQS wakes workers, and PostgreSQL tracks the authoritative job state and pending work.
 
-One uploaded file creates one job. The API returns 202 after storage, row creation, and enqueue. The worker writes output to a deterministic key and commits COMPLETED before deleting the message. If it dies before deletion, SQS redelivers after the visibility timeout. Completed jobs are acknowledged without repeating work. If output upload succeeds but the DB commit fails, the next delivery overwrites the same output key.
+Each worker claims one job using a row lock, an attempt UUID and an expiring lease. The worker checks the lease for publication, writes to a key unique to that attempt, commits the winning output pointer, then acknowledges the message. Database recovery scans reclaim abandoned work and continue during a queue outage. Retries are bounded and duplicate notifications are expected.
 
-S3, PostgreSQL, and SQS are not one transaction. The API tries to delete an uploaded source if DB persistence fails. A queue send failure becomes a visible FAILED job for user retry. Worker failures are persisted where possible and leave the message undeleted. Standard SQS queues are at-least-once and unordered; the configured redrive count sends repeatedly failing jobs to the DLQ.
+The browser polls for visible work, filters job history and requests short-lived signed URLs. Cache reuse is scoped to an account and processing version. Account quotas protect job admission. Authentication has separate database-backed login and registration limits and two concurrent password operations per API process.
 
-React handles upload and polling. FastAPI handles auth, ownership, validation, and download signing. PostgreSQL is the job source of truth. S3 stays private. SQS buffers requests away from the worker. CloudWatch receives EC2 container logs. EC2 runs Compose and uses an IAM instance role.
-
-Current limits: single EC2 host, database volume on that host, no HA/autoscaling or push updates. Later improvements could include RDS, worker scaling, metrics, rate limits, S3 lifecycle rules, and infrastructure as code.
+The local stack runs PostgreSQL and Moto. PostgreSQL state persists in the Compose volume. Moto state is disposable. Production uses EC2, PostgreSQL, S3 and SQS. See the [deployment guide](deployment.md) for backups, recovery and migration.

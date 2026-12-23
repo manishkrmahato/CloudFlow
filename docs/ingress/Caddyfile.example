@@ -1,0 +1,7 @@
+cloudflow.example.com {
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-CloudFlow-Client-IP {http.request.remote.host}
+        header_up -X-Real-IP
+        header_up -Forwarded
+    }
+}

@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.13-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -15,4 +15,8 @@ COPY alembic.ini .
 COPY alembic ./alembic
 COPY tests ./tests
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+FROM base AS standalone
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --no-proxy-headers --host 0.0.0.0 --port 8000"]
+
+FROM base AS production
+CMD ["uvicorn", "app.main:app", "--no-proxy-headers", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "60"]

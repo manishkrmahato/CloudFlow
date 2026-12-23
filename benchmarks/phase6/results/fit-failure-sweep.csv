@@ -1,0 +1,12 @@
+image,format,target_bytes,smallest_bytes,quality_at_minimum,quality_sweep_met_target
+gradient,jpeg,1024,3176,50,False
+graphic,jpeg,1024,15459,50,False
+graphic,jpeg,8192,15459,50,False
+graphic,webp,1024,3928,51,False
+noise,jpeg,1024,17213,50,False
+noise,jpeg,8192,17213,50,False
+noise,webp,1024,24970,50,False
+noise,webp,8192,24970,50,False
+astronaut,jpeg,1024,9260,50,False
+astronaut,jpeg,8192,9260,50,False
+astronaut,webp,1024,7304,51,False

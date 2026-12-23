@@ -1,0 +1,42 @@
+map $arg_bench $cloudflow_sample {
+    default "";
+    ~^bench-[0-9]+$ $arg_bench;
+}
+
+log_format cloudflow escape=json
+    '{"method":"$request_method","status":$status,"seconds":$request_time,'
+    '"upstream":"$upstream_addr","upstream_status":"$upstream_status","sample":"$cloudflow_sample"}';
+
+upstream cloudflow_api {
+    zone cloudflow_api 64k;
+    ${API_BALANCE_DIRECTIVE}
+    resolver 127.0.0.11 valid=3s ipv6=off;
+    resolver_timeout 2s;
+    server api:8000 resolve max_fails=1 fail_timeout=5s;
+}
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    access_log /dev/stdout cloudflow;
+
+    location ~ ^/(api/|health$) {
+        error_page 418 = @read_api;
+        if ($request_method ~ ^(GET|HEAD|OPTIONS)$) { return 418; }
+        include /etc/nginx/cloudflow/proxy.conf;
+        proxy_next_upstream off;
+    }
+
+    location @read_api {
+        include /etc/nginx/cloudflow/proxy.conf;
+        proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
+        proxy_next_upstream_tries 3;
+        proxy_next_upstream_timeout 5s;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

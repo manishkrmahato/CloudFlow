@@ -1,0 +1,1 @@
+{"mp": 24, "source_format": "JPEG", "operation": "contain", "input_bytes": 9001088, "seconds": 2.5422, "child_peak_kib": 89828, "parent_baseline_kib": 75936, "parent_peak_kib": 86560, "bytes": 987644, "size": [1200, 800], "format": "PNG", "mode": "RGB", "mean_absolute_channel_error": 5.083, "cgroup_peak_bytes": 141176832}

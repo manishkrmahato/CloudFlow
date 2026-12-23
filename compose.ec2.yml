@@ -3,6 +3,13 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: production
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 12
     environment:
       AWS_EC2_METADATA_DISABLED: "false"
     volumes: []
@@ -15,6 +22,8 @@ services:
         awslogs-stream: api
 
   worker:
+    mem_limit: ${WORKER_MEMORY_LIMIT:-384m}
+    cpus: ${WORKER_CPUS:-0.75}
     build:
       context: .
       dockerfile: worker/Dockerfile
@@ -27,9 +36,13 @@ services:
         awslogs-region: ap-south-1
         awslogs-group: /cloudflow/worker
         awslogs-create-group: "true"
-        awslogs-stream: worker
 
   frontend:
+    ports: !override
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
     logging:
       driver: awslogs
       options:

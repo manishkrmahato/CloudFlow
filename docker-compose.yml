@@ -17,6 +17,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: standalone
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://cloudflow:${POSTGRES_PASSWORD:-cloudflow}@db:5432/cloudflow
@@ -25,6 +26,8 @@ services:
         condition: service_healthy
 
   worker:
+    scale: ${WORKER_REPLICAS:-1}
+    stop_grace_period: 2m
     build:
       context: .
       dockerfile: worker/Dockerfile

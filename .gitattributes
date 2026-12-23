@@ -1,0 +1,2 @@
+# Preserve the exact vendored corpus and its upstream checksum.
+backend/app/common-passwords.txt -text

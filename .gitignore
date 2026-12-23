@@ -13,3 +13,25 @@ frontend/.npm-cache
 
 
 docker-compose.local.yml
+
+# Private and historical local artifacts
+.env.*
+!.env.example
+*.key
+*.age
+*.dump
+*.bak
+*.log
+*.tar
+*.zip
+/benchmark-images/
+/benchmark_*.py
+/benchmark_*.csv
+/concurrency_*.csv
+/latency_*.csv
+/invalid_test.jpg
+/docs/interview-notes.md
+/docs/phase5a-api.md
+/docs/release-plan.md
+/docs/release-staging.md
+/docs/ingress/vercel-redirect.json.example

@@ -1,0 +1,47 @@
+services:
+  migrate:
+    extends:
+      file: compose.dev.yml
+      service: api
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+  api:
+    scale: ${API_REPLICAS:-1}
+    command: ["uvicorn", "app.main:app", "--no-proxy-headers", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "60"]
+    stop_grace_period: 70s
+    environment:
+      AUTH_TRUSTED_PROXY_IPS: '["172.29.248.10"]'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  frontend:
+    build:
+      args:
+        NGINX_IMAGE: nginx:1.28-alpine
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        case "$$API_BALANCE" in
+          round_robin) API_BALANCE_DIRECTIVE='' ;;
+          least_conn) API_BALANCE_DIRECTIVE='least_conn;' ;;
+          *) echo 'API_BALANCE must be round_robin or least_conn' >&2; exit 1 ;;
+        esac
+        export API_BALANCE_DIRECTIVE
+        envsubst '$$API_BALANCE_DIRECTIVE' < /etc/nginx/cloudflow/api-scale.conf.template > /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
+    environment:
+      API_BALANCE: ${API_BALANCE:-round_robin}
+    volumes:
+      - ./frontend/nginx-scale:/etc/nginx/cloudflow:ro
+    stop_grace_period: 70s
+    networks:
+      default:
+        ipv4_address: 172.29.248.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.248.0/24

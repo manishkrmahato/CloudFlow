@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="344" viewBox="0 0 720 344" role="img" aria-label="Smart Fit target success by format and size">
+<rect width="100%" height="100%" fill="#f5f8f6"/>
+<g font-family="Arial,sans-serif" fill="#162b23">
+<text x="24" y="35" font-size="22" font-weight="bold">Smart Fit target-size success</text>
+<text x="24" y="59" font-size="14">Four fixed source images per format and target</text>
+<text x="24" y="93" font-size="15">1 KiB · JPEG</text>
+<rect x="180" y="77" width="330" height="22" rx="4" fill="#dce9e3"/>
+<rect x="180" y="77" width="0.00" height="22" rx="4" fill="#176347"/>
+<text x="526" y="93" font-size="14">0 / 4 targets met</text>
+<text x="24" y="132" font-size="15">1 KiB · WEBP</text>
+<rect x="180" y="116" width="330" height="22" rx="4" fill="#dce9e3"/>
+<rect x="180" y="116" width="82.50" height="22" rx="4" fill="#176347"/>
+<text x="526" y="132" font-size="14">1 / 4 targets met</text>
+<text x="24" y="171" font-size="15">8 KiB · JPEG</text>
+<rect x="180" y="155" width="330" height="22" rx="4" fill="#dce9e3"/>
+<rect x="180" y="155" width="82.50" height="22" rx="4" fill="#176347"/>
+<text x="526" y="171" font-size="14">1 / 4 targets met</text>
+<text x="24" y="210" font-size="15">8 KiB · WEBP</text>
+<rect x="180" y="194" width="330" height="22" rx="4" fill="#dce9e3"/>
+<rect x="180" y="194" width="247.50" height="22" rx="4" fill="#176347"/>
+<text x="526" y="210" font-size="14">3 / 4 targets met</text>
+<text x="24" y="249" font-size="15">32 KiB · JPEG</text>
+<rect x="180" y="233" width="330" height="22" rx="4" fill="#dce9e3"/>
+<rect x="180" y="233" width="330.00" height="22" rx="4" fill="#176347"/>
+<text x="526" y="249" font-size="14">4 / 4 targets met</text>
+<text x="24" y="288" font-size="15">32 KiB · WEBP</text>
+<rect x="180" y="272" width="330" height="22" rx="4" fill="#dce9e3"/>
+<rect x="180" y="272" width="330.00" height="22" rx="4" fill="#176347"/>
+<text x="526" y="288" font-size="14">4 / 4 targets met</text>
+</g></svg>

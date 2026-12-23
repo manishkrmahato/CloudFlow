@@ -1,0 +1,9 @@
+GRANT USAGE ON SCHEMA public TO cloudflow_runtime;
+GRANT USAGE ON TYPE public.job_status TO cloudflow_runtime;
+GRANT SELECT, INSERT ON public.users TO cloudflow_runtime;
+-- PostgreSQL requires UPDATE on at least one column for the quota row lock.
+GRANT UPDATE (created_at) ON public.users TO cloudflow_runtime;
+GRANT SELECT, INSERT, UPDATE ON public.jobs TO cloudflow_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.job_dispatch TO cloudflow_runtime;
+GRANT SELECT, INSERT, DELETE ON public.job_submissions TO cloudflow_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.worker_presence, public.auth_rate_limits TO cloudflow_runtime;

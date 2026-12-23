@@ -1,0 +1,2 @@
+version,jobs,workers,repeat,scenario,completed,elapsed_s,drain_s,throughput,p50_s,p95_s,p99_s,worker_cpu_s,worker_peak_mib,moto_peak_mib,result_objects
+2.0,5,1,1,duplicates,5,3.9863037000000077,4.499914600000011,1.2542947994654774,3.720964,3.983521,3.983521,3.140625,106.66796875,81.28125,5

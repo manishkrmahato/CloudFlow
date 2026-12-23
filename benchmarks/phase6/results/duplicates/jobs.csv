@@ -1,0 +1,6 @@
+version,jobs,workers,repeat,scenario,status,attempt_count,processing_seconds,backlog_seconds
+2.0,5,1,1,duplicates,COMPLETED,1,0.091644,3.572769
+2.0,5,1,1,duplicates,COMPLETED,1,0.341046,3.448167
+2.0,5,1,1,duplicates,COMPLETED,1,0.090848,3.826905
+2.0,5,1,1,duplicates,COMPLETED,1,0.094634,3.983521
+2.0,5,1,1,duplicates,COMPLETED,1,0.115859,3.720964
