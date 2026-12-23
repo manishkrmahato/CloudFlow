@@ -1,8 +1,8 @@
 # CloudFlow 2.0
 
-A distributed image-processing application by **Manish Mahato**, built as a software engineering portfolio project.
+A scalable distributed image-processing and workflow automation platform developed by **Manish Mahato**.
 
-**[Live demo](https://35-154-47-31.sslip.io/)** · [Legacy demo (307 redirect)](https://cloud-flow-virid.vercel.app/) · [API reference](docs/api.md)
+**[Live Demo](https://35-154-47-31.sslip.io/)** · [API Documentation](docs/api.md)
 
 CloudFlow lets users upload images, run processing jobs asynchronously, and retrieve results from a private workspace.
 
@@ -14,27 +14,54 @@ CloudFlow lets users upload images, run processing jobs asynchronously, and retr
 - Mobile-friendly file selection, individual progress, searchable and paginated history, retries, and short-lived signed downloads.
 - Result caching within each account, account quotas and administrator-only operational metrics.
 
-## Architecture
+## System architecture
 
 ```mermaid
-flowchart LR
-  Browser --> Proxy["Caddy / Nginx"]
-  Proxy --> UI["React"]
-  Proxy --> API["FastAPI"]
-  API --> DB["PostgreSQL"]
-  API --> Store["Private S3"]
-  Worker["Independent workers"] --> DB
-  Worker --> Queue["SQS / DLQ"]
-  Worker --> Store
+flowchart TB
+  Browser["Web browser<br/>React image workspace"]
+
+  subgraph EC2["AWS EC2 · t3.small"]
+    direction TB
+    TLS["Caddy<br/>HTTPS reverse proxy"]
+    Nginx["Nginx<br/>React assets and API routing"]
+    API["FastAPI · 1 replica<br/>JWT authentication and job API"]
+    DB[("PostgreSQL 16<br/>Users, jobs, transactional outbox<br/>Leases and cache metadata")]
+    Worker["Python worker · 1 replica<br/>Dispatch, Pillow processing<br/>Cache reuse and job recovery"]
+
+    TLS -->|Loopback HTTP| Nginx
+    Nginx <-->|API requests and responses| API
+    API <-->|Auth, quotas, jobs and outbox| DB
+    Worker <-->|Dispatch, claims, leases and results| DB
+  end
+
+  subgraph Managed["AWS managed services"]
+    direction LR
+    Queue["Amazon SQS<br/>Job notifications"]
+    DLQ["Dead-letter queue"]
+    Store[("Amazon S3<br/>Private originals and results")]
+    Queue -->|Redrive| DLQ
+  end
+
+  Browser <-->|HTTPS, assets and API| TLS
+  API -->|Upload originals| Store
+  Worker <-->|Publish, poll, renew and acknowledge| Queue
+  Worker <-->|Read, verify and write images| Store
+  Browser -.->|Signed HTTPS download| Store
 ```
 
-Job creation and outbox insertion commit together in PostgreSQL. Independent workers dispatch notifications, claim jobs atomically with expiring leases, renew visibility, and publish to attempt-specific object keys. The database selects the winning result before message acknowledgement. Duplicate delivery and abandoned attempts are handled through idempotent transitions and bounded retries. Recovery scans allow work to continue during queue outages.
+**Processing flow**
+
+1. Caddy terminates HTTPS. Nginx serves the React application and forwards API requests to FastAPI, where JWT authentication, ownership checks and quotas are enforced.
+2. FastAPI validates the upload, stores originals in private S3 and commits jobs and their outbox records together in PostgreSQL. The browser receives job IDs and polls the API for progress.
+3. The worker publishes outbox notifications to SQS, then claims jobs in PostgreSQL with expiring leases. It renews message visibility during processing and can recover abandoned jobs directly from the database, even during a queue outage.
+4. On a cache hit, the worker verifies and reuses a result owned by the same account. Otherwise, Pillow processes the original and the worker writes an attempt-specific S3 object. It commits the winning result before acknowledging the SQS message. Duplicate deliveries and bounded retries use the same job state.
+5. FastAPI checks result ownership and issues a short-lived signed URL. The browser downloads the image directly from S3.
 
 Cache keys combine account ownership, SHA-256, normalized operation parameters and processing version. JWT authentication, Argon2id password hashing, 8–128 character registration validation with a local SecLists blocklist, database-backed rate limits, private storage and least-privilege database roles protect the application.
 
 **Stack:** Python 3.13, FastAPI, SQLAlchemy, Alembic, PostgreSQL 16, Pillow, React, TypeScript, Vite, Nginx, Caddy, Docker Compose, AWS EC2, S3 and SQS.
 
-Production runs one API and one worker on an EC2 t3.small, with the worker capped at 384 MiB. Optional local worker replicas and [API load balancing](docs/api-scaling.md) support round-robin and least-connections routing.
+Production runs one API, one worker and PostgreSQL on the same EC2 instance, with the worker capped at 384 MiB. S3 and SQS are external managed services. Optional worker replicas and [API load balancing](docs/api-scaling.md) with round-robin or least-connections routing were evaluated locally. Production remains a single-host deployment.
 
 ## Run locally
 
